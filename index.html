@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#08080a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meu Dia">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Meu Dia</title>
+<style>
+:root{
+  --bg:#08080a; --panel:#141416; --line:#26262a; --text:#f4f4f5; --muted:#8b8b93;
+  --water:#38bdf8; --sun:#fbbf24; --food:#4ade80; --extra:#c084fc;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+.app{height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top,0px) + 22px) 18px calc(env(safe-area-inset-bottom,0px) + 16px)}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.date{margin-top:4px;font-size:13px;color:var(--muted)}
+.pill{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--water);transition:background .3s}
+.pill.done i{background:var(--food)}
+.cols{flex:1;min-height:0;display:flex;gap:10px;margin:22px 0 10px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.bar{position:relative;flex:1;width:100%;min-height:0;background:var(--panel);border:1px solid var(--line);
+  border-radius:30px;overflow:hidden;cursor:pointer;touch-action:manipulation}
+.fill{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--c);opacity:.9;
+  transition:height .45s cubic-bezier(.2,.9,.3,1)}
+.fill::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 40%)}
+.tick{position:absolute;left:14px;right:14px;height:1px;background:rgba(255,255,255,.14);pointer-events:none}
+.bar:active{transform:scale(.985)}
+.bar{transition:transform .12s}
+.val{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:15px;font-weight:800;
+  text-shadow:0 1px 6px rgba(0,0,0,.45);pointer-events:none}
+.ico{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:38px;height:38px;border-radius:50%;
+  background:rgba(8,8,10,.55);display:grid;place-items:center;pointer-events:none}
+.ico svg,.gear svg{width:18px;height:18px;stroke:var(--text);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gear{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:38px;height:38px;border-radius:50%;
+  background:rgba(8,8,10,.55);display:grid;place-items:center;border:0;cursor:pointer;z-index:2;padding:0}
+.name{margin-top:12px;font-size:14px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{margin-top:3px;font-size:12px;color:var(--muted)}
+.minus{margin-top:8px;width:40px;height:30px;border-radius:15px;border:1px solid var(--line);background:var(--panel);
+  color:var(--text);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.minus:active{background:var(--line)}
+.hint{text-align:center;font-size:12px;color:var(--muted);margin:6px 0 12px}
+.reset{width:100%;padding:17px;border-radius:20px;border:1px solid var(--line);background:var(--panel);
+  color:var(--text);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.reset svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.reset.armed{background:#3b1418;border-color:#7f1d1d;color:#fecaca}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.sheet{width:100%;max-width:520px;background:#161618;border-top:1px solid var(--line);border-radius:28px 28px 0 0;
+  padding:24px 20px calc(env(safe-area-inset-bottom,0px) + 20px)}
+.sheet h2{margin:0 0 16px;font-size:18px}
+.sheet label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+.sheet input{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);
+  color:var(--text);font-size:16px;user-select:text;-webkit-user-select:text}
+.row{display:flex;gap:10px;margin-top:22px}
+.row button{flex:1;padding:15px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px;font-weight:700;cursor:pointer}
+.row .ok{background:var(--extra);border-color:var(--extra);color:#1a0a2e}
+@media (prefers-reduced-motion:reduce){.fill,.bar{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1>Meu Dia</h1><div class="date" id="date"></div></div>
+    <div class="pill" id="pill"><i></i><span id="pct">0% concluído</span></div>
+  </header>
+
+  <div class="cols" id="cols"></div>
+
+  <div class="hint">Toque na barra para preencher • Use − para corrigir</div>
+  <button class="reset" id="reset">
+    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    <span id="resetTxt">Resetar</span>
+  </button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h2>Barra extra</h2>
+    <label for="inName">Nome</label>
+    <input id="inName" maxlength="14" placeholder="Extra">
+    <label for="inMax">Quantas vezes por dia</label>
+    <input id="inMax" type="number" inputmode="numeric" min="1" max="12">
+    <div class="row"><button id="cancel">Cancelar</button><button class="ok" id="save">Salvar</button></div>
+  </div>
+</div>
+
+<script>
+const ICONS={
+  agua:'<svg viewBox="0 0 24 24"><path d="M12 3s6 6.2 6 10.5A6 6 0 0 1 6 13.5C6 9.2 12 3 12 3z"/></svg>',
+  sol:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  comida:'<svg viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4.5-3.5 8H17"/></svg>',
+  extra:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+  ajustes:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'
+};
+const KEY='meudia:v1', CKEY='meudia:cfg';
+const today=()=>new Date().toLocaleDateString('sv');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let cfg=load(CKEY,{extraName:'Extra',extraMax:1});
+let st=load(KEY,null);
+if(!st||st.date!==today()) st={date:today(),agua:0,sol:0,comida:0,extra:0};
+
+const defs=()=>[
+  {id:'agua',nome:'Água',max:8,color:'var(--water)',val:v=>v*500+'ml',sub:v=>v+'/8'},
+  {id:'sol',nome:'Sol',max:1,color:'var(--sun)',val:v=>v*30+'m',sub:v=>v+'/1'},
+  {id:'comida',nome:'Comida',max:4,color:'var(--food)',val:v=>v+'/4',sub:()=>'refeições'},
+  {id:'extra',nome:cfg.extraName||'Extra',max:cfg.extraMax,color:'var(--extra)',val:v=>v+'/'+cfg.extraMax,sub:()=>'meta'}
+];
+
+const colsEl=document.getElementById('cols');
+function build(){
+  colsEl.innerHTML='';
+  defs().forEach(d=>{
+    const c=document.createElement('div');c.className='col';
+    let ticks='';for(let i=1;i<d.max;i++)ticks+=`<div class="tick" style="bottom:${i/d.max*100}%"></div>`;
+    c.innerHTML=`<div class="bar" data-id="${d.id}" style="--c:${d.color}">
+        <div class="fill"></div>${ticks}
+        ${d.id==='extra'?`<button class="gear" id="gear" aria-label="Ajustar barra extra">${ICONS.ajustes}</button>`:''}
+        <div class="val"></div><div class="ico">${ICONS[d.id]}</div></div>
+      <div class="name">${d.nome}</div><div class="sub"></div>
+      <button class="minus" data-id="${d.id}" aria-label="Diminuir ${d.nome}">−</button>`;
+    colsEl.appendChild(c);
+  });
+  colsEl.querySelectorAll('.bar').forEach(b=>b.addEventListener('click',e=>{
+    if(e.target.closest('.gear'))return;change(b.dataset.id,1)}));
+  colsEl.querySelectorAll('.minus').forEach(b=>b.addEventListener('click',()=>change(b.dataset.id,-1)));
+  document.getElementById('gear').addEventListener('click',openCfg);
+  render();
+}
+function render(){
+  const ds=defs();let total=0;
+  ds.forEach((d,i)=>{
+    st[d.id]=Math.min(st[d.id],d.max);
+    const col=colsEl.children[i],p=st[d.id]/d.max;total+=p;
+    col.querySelector('.fill').style.height=p*100+'%';
+    col.querySelector('.val').textContent=d.val(st[d.id]);
+    col.querySelector('.sub').textContent=d.sub(st[d.id]);
+  });
+  const pct=Math.round(total/ds.length*100);
+  document.getElementById('pct').textContent=pct+'% concluído';
+  document.getElementById('pill').classList.toggle('done',pct===100);
+}
+function change(id,delta){
+  const d=defs().find(x=>x.id===id),n=Math.max(0,Math.min(d.max,st[id]+delta));
+  if(n===st[id])return;
+  st[id]=n;store(KEY,st);render();
+  if(navigator.vibrate)navigator.vibrate(delta>0?12:6);
+}
+function setDate(){
+  const t=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');
+  document.getElementById('date').textContent=t.charAt(0).toUpperCase()+t.slice(1);
+}
+function checkDay(){
+  if(st.date!==today()){st={date:today(),agua:0,sol:0,comida:0,extra:0};store(KEY,st);render()}
+  setDate();
+}
+/* reset com confirmação em 2 toques */
+const rb=document.getElementById('reset'),rt=document.getElementById('resetTxt');let armT;
+rb.addEventListener('click',()=>{
+  if(rb.classList.contains('armed')){
+    st={date:today(),agua:0,sol:0,comida:0,extra:0};store(KEY,st);render();
+    rb.classList.remove('armed');rt.textContent='Resetar';clearTimeout(armT);
+  }else{
+    rb.classList.add('armed');rt.textContent='Toque de novo para confirmar';
+    armT=setTimeout(()=>{rb.classList.remove('armed');rt.textContent='Resetar'},3000);
+  }
+});
+/* ajustes da barra extra */
+const modal=document.getElementById('modal'),inName=document.getElementById('inName'),inMax=document.getElementById('inMax');
+function openCfg(){inName.value=cfg.extraName==='Extra'?'':cfg.extraName;inMax.value=cfg.extraMax;modal.classList.add('on')}
+document.getElementById('cancel').onclick=()=>modal.classList.remove('on');
+modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('on')});
+document.getElementById('save').onclick=()=>{
+  cfg.extraName=inName.value.trim()||'Extra';
+  cfg.extraMax=Math.max(1,Math.min(12,parseInt(inMax.value)||1));
+  store(CKEY,cfg);modal.classList.remove('on');build();
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
+setDate();build();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
